@@ -26,7 +26,7 @@ export interface Field {
   value: Value;
 }
 export interface Fact { label: string; value: string; tone: Tone; hint: string }
-export interface Bar { label: string; value: number; max: number; tone: Tone; note: string }
+export interface Bar { label: string; value: number; max: number; tone: Tone; note: string; image: string; link: string }
 export interface Detail { title: string; body: string; open: boolean }
 export interface Tab {
   title: string;
@@ -122,19 +122,20 @@ function fact(e: unknown, where: string): Fact {
            hint: text(e.hint, where + " hint", 400, false) };
 }
 function bar(e: unknown, where: string): Bar {
-  let label: unknown, value: unknown, max: unknown, t: unknown, note: unknown;
+  let label: unknown, value: unknown, max: unknown, t: unknown, note: unknown, image: unknown, link: unknown;
   if (isDict(e) && "__label" in e) {
     label = e.__label;
-    if (isDict(e.__value)) ({ value, max, tone: t, note } = e.__value);
+    if (isDict(e.__value)) ({ value, max, tone: t, note, image, link } = e.__value);
     else value = e.__value;
   } else {
     check(isDict(e), where + " must be label: number or {label, value}.");
-    ({ label, value, max, tone: t, note } = e);
+    ({ label, value, max, tone: t, note, image, link } = e);
   }
   const m = num(max, where + " max") ?? 100;
   const v = num(value, where + " value");
   check(m > 0 && v !== null && v >= 0 && v <= m, where + ": value must be between 0 and max (" + m + ").");
-  return { label: text(label, where + " label"), value: v, max: m, tone: tone(t, where), note: text(note, where + " note", 300, false) };
+  return { label: text(label, where + " label"), value: v, max: m, tone: tone(t, where), note: text(note, where + " note", 300, false),
+           image: text(image, where + " image", 500, false), link: text(link, where + " link", 500, false) };
 }
 function detail(e: unknown, where: string): Detail {
   if (isDict(e) && "__label" in e) return { title: text(e.__label, where), body: text(e.__value, where, LIMITS.text), open: false };

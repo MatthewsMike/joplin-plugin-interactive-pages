@@ -36,3 +36,13 @@ test("errors are shown with the source; other fences are untouched; nesting is r
   const nested = render("```interactive\nid: a\ntitle: A\ntabs:\n  - title: T\n    markdown: |\n      ````interactive\n      id: b\n      ````\n```\n");
   assert.match(nested, /cannot contain another/);
 });
+
+test("bars can carry a small thumbnail and a link, both through the note's Markdown renderer", () => {
+  const md = "```interactive\nid: homes\ntitle: Homes\ntabs:\n  - title: Homes\n    bars:\n      \"12 *Main* St\": {value: 80, image: \":/" + "a".repeat(32) +
+    "\", link: \":/" + "b".repeat(32) + "\", note: ok}\n      Plain: 40\n```\n";
+  const html = render(md);
+  assert.match(html, /class="ip-bar ip-has-thumb"/);
+  assert.match(html, /<div class="ip-thumb"><a href=":\/b{32}"><img src=":\/a{32}" alt=""><\/a><\/div>/);
+  assert.match(html, /<a href=":\/b{32}">12 \*Main\* St<\/a>/, "label is a link; Markdown in the label is not interpreted");
+  assert.equal((html.match(/ip-has-thumb/g) || []).length, 1, "a bar without an image has no thumbnail");
+});

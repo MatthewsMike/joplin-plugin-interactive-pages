@@ -25,12 +25,21 @@ function facts(list: Fact[], md: Markdown): string {
       (f.hint ? tag("span", { class: "ip-hint" }, md(f.hint, true)) : ""))).join(""));
 }
 
-function bars(list: Bar[]): string {
+// Image sources and links go through the note's own Markdown renderer, so Joplin resources (:/id) and Joplin's
+// link handling and sanitising apply exactly as elsewhere in the note.
+const mdUrl = (x: string) => x.replace(/[()\s]/g, encodeURIComponent);
+const mdText = (x: string) => x.replace(/[\\`*_{}[\]()#+\-.!|<>~&]/g, (c) => "\\" + c);
+
+function bars(list: Bar[], md: Markdown): string {
   if (!list.length) return "";
   return tag("div", { class: "ip-bars" }, list.map((b) => {
     const pct = Math.round((b.value / b.max) * 1000) / 10;
-    return tag("div", { class: "ip-bar" + (b.tone ? " ip-tone-" + b.tone : "") },
-      tag("div", { class: "ip-bar-head" }, tag("span", {}, esc(b.label)) +
+    const label = b.link ? md("[" + mdText(b.label) + "](" + mdUrl(b.link) + ")", true) : esc(b.label);
+    let thumb = b.image ? md("![](" + mdUrl(b.image) + ")", true) : "";
+    if (thumb && b.link) thumb = md("[![](" + mdUrl(b.image) + ")](" + mdUrl(b.link) + ")", true);
+    return tag("div", { class: "ip-bar" + (b.tone ? " ip-tone-" + b.tone : "") + (b.image ? " ip-has-thumb" : "") },
+      (thumb ? tag("div", { class: "ip-thumb" }, thumb) : "") +
+      tag("div", { class: "ip-bar-head" }, tag("span", {}, label) +
         tag("span", { class: "ip-bar-num" }, esc(trim(b.value) + (b.max === 100 ? "" : " / " + trim(b.max))))) +
       tag("div", { class: "ip-track", role: "meter", "aria-label": b.label, "aria-valuemin": 0, "aria-valuemax": b.max,
                    "aria-valuenow": b.value }, tag("span", { style: "width:" + pct + "%" })) +
@@ -114,7 +123,7 @@ export function pageHtml(page: Page, raw: string, md: Markdown, scriptId: string
     tag("section", { class: "ip-panel", role: page.tabs.length > 1 ? "tabpanel" : null, id: "ip-panel-" + page.id + "-" + i,
                      "aria-labelledby": page.tabs.length > 1 ? "ip-tab-" + page.id + "-" + i : null },
       tag("h3", { class: "ip-panel-title" }, esc(t.title)) +
-      facts(t.facts, md) + bars(t.bars) +
+      facts(t.facts, md) + bars(t.bars, md) +
       (t.markdown ? tag("div", { class: "ip-md" }, md(t.markdown, false)) : "") +
       t.details.map((d) => tag("details", { open: d.open }, tag("summary", {}, esc(d.title)) +
         tag("div", { class: "ip-md" }, md(d.body, false)))).join("") +

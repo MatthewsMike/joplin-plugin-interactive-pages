@@ -47,9 +47,10 @@ tabs:
     facts:                     # cards: "label: value", or {value, tone, hint}
       Asking price: "$249,900"
       Foundation: {value: Stone, tone: warn, hint: not concrete}
-    bars:                      # 0-100 by default, or {value, max, tone, note}
+    bars:                      # 0-100 by default, or {value, max, tone, note, image, link}
       Trails: 90
       Internet: {value: 40, tone: warn, note: not confirmed}
+      12 Main St: {value: 82, image: ":/<resource id>", link: ":/<note id>"}   # small thumbnail; label opens the link
     markdown: |                # free Markdown: tables, lists, images, links
       Anything you like.
     details:                   # expandable sections: "title: Markdown"
@@ -108,6 +109,14 @@ The plugin is designed so that a script owns the page and you own the answers.
    - **Changing a field's type or options:** an old answer that no longer fits is left out, with a notice.
 3. **Read answers back** from the answers notebook (below). Never edit or delete answer notes from a script;
    only add pages.
+4. **Link the attachments you show.** Joplin can be set to download attachments only when a note is viewed.
+   It then fetches only the attachments the note links to in Markdown (`](:/id)`); a resource that appears
+   only inside the block's YAML is never fetched, and the slideshow shows a placeholder on that device. Add
+   a line after the block such as `Photos: [1](:/id1) · [2](:/id2)`.
+
+Answers are saved in an answers notebook inside the page's own top-level notebook when one exists (so a
+script can create one next to its pages); otherwise in the first notebook with that title. All of them are
+read.
 
 ### Where answers are stored
 
