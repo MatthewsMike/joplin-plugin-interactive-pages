@@ -136,7 +136,13 @@ export function pageHtml(page: Page, raw: string, md: Markdown, scriptId: string
         tag("button", { type: "button", class: "ip-save", disabled: true }, "Save answers"))
     : "";
   const shell = tag("div", { class: "ip-shell", "data-ip-form": JSON.stringify(form), "data-ip-script": scriptId },
-    tag("div", { class: "ip-top" }, top) + hero + tabs + tag("div", { class: "ip-panels" }, panels) +
+    tag("div", { class: "ip-top" }, top) +
+    // Shown wherever the page's script doesn't run (the Rich Text editor, exports, other apps); viewer.ts removes it.
+    tag("div", { class: "ip-static-note", role: "note" },
+      tag("strong", {}, "Preview only.") + " Typing, saving and links work in Joplin's Markdown viewer. In the Rich " +
+      "Text editor, switch to the Markdown editor (the editor toggle at the top right), then press Ctrl+L " +
+      "(\u2318L on a Mac) until the viewer shows.") +
+    hero + tabs + tag("div", { class: "ip-panels" }, panels) +
     (page.notes ? tag("section", { class: "ip-notes" }, tag("fieldset", { class: "ip-controls", disabled: true },
       fieldHtml(page.notes, md))) : "") +
     tag("div", { class: "ip-review", hidden: true }) + footer);

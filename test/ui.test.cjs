@@ -30,6 +30,7 @@ test("browser: tabs, controls, save, re-render, drafts, conflicts, read-only, mo
 
     // tabs with keyboard
     const tabs = page.getByRole("tab");
+    assert.equal(await page.locator(".ip-static-note").count(), 0, "the preview notice goes once the script runs");
     assert.equal(await tabs.count(), 3);
     await tabs.first().focus();
     await page.keyboard.press("ArrowRight");

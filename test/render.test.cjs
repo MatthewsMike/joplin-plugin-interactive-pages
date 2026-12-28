@@ -16,6 +16,7 @@ test("renders a static, readable page with the source kept for the rich text edi
   assert.equal(form.page, "woodland-12");
   assert.equal(form.fields.length, 11);
   assert.match(html, /<section class="ip-notes">/);
+  assert.match(html, /class="ip-static-note"[^>]*><strong>Preview only\.<\/strong>/, "explains where the page works");
   assert.equal(form.fields.at(-1).id, "notes");
 });
 

@@ -155,6 +155,9 @@
 /* footer and review */
 .ip-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 13px 18px; border-top: 1px solid var(--ip-line); }
 .ip-shell:not(.ip-live) .ip-footer button { display: none; }
+.ip-static-note { margin: 10px 16px 0; padding: 8px 12px; border-radius: 6px; font-size: 13px;
+                  background: color-mix(in srgb, var(--ip-warn) 14%, transparent); border-left: 3px solid var(--ip-warn); }
+@media print { .ip-static-note { display: none; } }
 .ip-info { flex: 1 1 200px; font-size: 13px; color: var(--ip-faded); }
 .ip-dirty .ip-info { color: var(--ip-warn); }
 .ip-discard { display: none; }

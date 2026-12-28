@@ -307,6 +307,7 @@ function scan() {
   document.querySelectorAll<HTMLElement>(".ip-page .ip-shell").forEach((shell) => {
     if (done.has(shell)) return;
     done.add(shell);
+    shell.querySelector(".ip-static-note")?.remove();     // the script runs here, so this is the live viewer
     try {
       mount(shell);
     } catch {
