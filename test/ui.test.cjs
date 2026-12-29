@@ -145,7 +145,7 @@ test("browser: a '#ip-tab=' link opens that tab on the next page, even after the
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ["--no-sandbox"] });
   try {
     const card = "```interactive\nid: home\ntitle: A home\nsubtitle: '[← Back to the Vibe check list](#ip-tab=Vibe%20check)'\n" +
-      "tabs:\n  - title: Overview\n    markdown: hi\n  - title: Costs\n    markdown: c\n```\n";
+      "tabs:\n  - title: Overview\n    markdown: hi\n  - title: Costs\n    markdown: c\n```\n\n[Footer link](#ip-tab=Research)\n";
     const list = "```interactive\nid: start\ntitle: Start Here\ntabs:\n  - title: Inbox (4)\n    markdown: a\n" +
       "  - title: Vibe check (2)\n    markdown: b\n  - title: Research (0)\n    markdown: c\n```\n";
     const pages = { "/card": card, "/list": list };
@@ -164,6 +164,10 @@ test("browser: a '#ip-tab=' link opens that tab on the next page, even after the
     assert.equal(await page.getByRole("tab", { name: "Vibe check (2)" }).getAttribute("aria-selected"), "true");
     await load("/list");                                   // the wish is used once
     assert.equal(await page.getByRole("tab", { name: "Inbox (4)" }).getAttribute("aria-selected"), "true");
+    await load("/card");
+    await page.getByRole("link", { name: "Footer link" }).click();     // a link below the page works too
+    await load("/list");
+    assert.equal(await page.getByRole("tab", { name: "Research (0)" }).getAttribute("aria-selected"), "true");
   } finally {
     await browser.close();
   }

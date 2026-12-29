@@ -12,8 +12,12 @@ const lastTab = new Map<string, number>();       // survives re-renders within t
 const PENDING = "interactive-pages:pending-tab";
 const tabName = (s: string) => s.replace(/\s*\(\d+\)\s*$/, "").trim().toLowerCase();
 
-function rememberTabLinks(shell: HTMLElement) {
-  shell.addEventListener("click", (e) => {
+let listening = false;
+function rememberTabLinks() {
+  // anywhere in the note, not only inside a page: a script may put links below the page (e.g. under Save)
+  if (listening) return;
+  listening = true;
+  document.addEventListener("click", (e) => {
     const a = (e.target as Element | null)?.closest?.("a");
     const m = a ? /ip-tab=([^"'&#\s)<>]+)/.exec(a.outerHTML) : null;
     if (!m) return;
@@ -175,7 +179,7 @@ function mount(shell: HTMLElement) {
   const form = JSON.parse(shell.dataset.ipForm || "{}") as Form;
   const channel = shell.dataset.ipScript || "";
   shell.classList.add("ip-live");
-  rememberTabLinks(shell);
+  rememberTabLinks();
   setupTabs(shell, form.page);
   setupGallery(shell);
   if (!form.fields?.length) return;
