@@ -140,3 +140,31 @@ test("browser: tabs, controls, save, re-render, drafts, conflicts, read-only, mo
     await browser.close();
   }
 });
+
+test("browser: a '#ip-tab=' link opens that tab on the next page, even after the viewer is rebuilt", async () => {
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ["--no-sandbox"] });
+  try {
+    const card = "```interactive\nid: home\ntitle: A home\nsubtitle: '[← Back to the Vibe check list](#ip-tab=Vibe%20check)'\n" +
+      "tabs:\n  - title: Overview\n    markdown: hi\n  - title: Costs\n    markdown: c\n```\n";
+    const list = "```interactive\nid: start\ntitle: Start Here\ntabs:\n  - title: Inbox (4)\n    markdown: a\n" +
+      "  - title: Vibe check (2)\n    markdown: b\n  - title: Research (0)\n    markdown: c\n```\n";
+    const pages = { "/card": card, "/list": list };
+    const page = await browser.newPage();
+    page.setDefaultTimeout(5000);
+    await page.route("http://ip.test/**", (r) => r.fulfill({ contentType: "text/html; charset=utf-8",
+      body: "<div id=note>" + render(pages[new URL(r.request().url()).pathname]) + "</div>" }));
+    const load = async (p) => {
+      await page.goto("http://ip.test" + p);
+      await page.addStyleTag({ path: path.join(dist, "pages.css") });
+      await page.addScriptTag({ path: path.join(dist, "viewer.js") });
+    };
+    await load("/card");
+    await page.getByRole("link", { name: "← Back to the Vibe check list" }).click();
+    await load("/list");                                   // a fresh viewer, as on a phone
+    assert.equal(await page.getByRole("tab", { name: "Vibe check (2)" }).getAttribute("aria-selected"), "true");
+    await load("/list");                                   // the wish is used once
+    assert.equal(await page.getByRole("tab", { name: "Inbox (4)" }).getAttribute("aria-selected"), "true");
+  } finally {
+    await browser.close();
+  }
+});

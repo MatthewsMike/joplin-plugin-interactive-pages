@@ -7,6 +7,35 @@ declare const webviewApi: { postMessage(id: string, m: unknown): Promise<Reply> 
 
 const DRAFT_DELAY = 600;
 const lastTab = new Map<string, number>();       // survives re-renders within this viewer
+// A link whose target ends in "#ip-tab=<tab title>" opens that tab on the page it leads to (e.g. a "back to the
+// list" link). The wish is kept briefly in localStorage, because the viewer may be rebuilt for the next note.
+const PENDING = "interactive-pages:pending-tab";
+const tabName = (s: string) => s.replace(/\s*\(\d+\)\s*$/, "").trim().toLowerCase();
+
+function rememberTabLinks(shell: HTMLElement) {
+  shell.addEventListener("click", (e) => {
+    const a = (e.target as Element | null)?.closest?.("a");
+    const m = a ? /ip-tab=([^"'&#\s)<>]+)/.exec(a.outerHTML) : null;
+    if (!m) return;
+    try {
+      localStorage.setItem(PENDING, JSON.stringify({ tab: decodeURIComponent(m[1]!), at: Date.now() }));
+    } catch { /* storage unavailable: the link still opens the page */ }
+  }, true);
+}
+
+function pendingTab(titles: string[]): number | null {
+  try {
+    const raw = localStorage.getItem(PENDING);
+    if (!raw) return null;
+    const p = JSON.parse(raw) as { tab?: string; at?: number };
+    if (!p.tab || !p.at || Date.now() - p.at > 60_000) { localStorage.removeItem(PENDING); return null; }
+    const i = titles.findIndex((t) => tabName(t) === tabName(p.tab!));
+    if (i >= 0) localStorage.removeItem(PENDING);
+    return i >= 0 ? i : null;
+  } catch {
+    return null;
+  }
+}
 
 function setupTabs(shell: HTMLElement, pageId: string) {
   const tabs = Array.from(shell.querySelectorAll<HTMLButtonElement>(".ip-tabs [role=tab]"));
@@ -31,7 +60,8 @@ function setupTabs(shell: HTMLElement, pageId: string) {
       show((n + tabs.length) % tabs.length, true);
     });
   });
-  show(Math.min(lastTab.get(pageId) ?? 0, tabs.length - 1));
+  const wanted = pendingTab(tabs.map((t) => t.textContent || ""));
+  show(wanted ?? Math.min(lastTab.get(pageId) ?? 0, tabs.length - 1));
 }
 
 function setupGallery(shell: HTMLElement) {
@@ -145,6 +175,7 @@ function mount(shell: HTMLElement) {
   const form = JSON.parse(shell.dataset.ipForm || "{}") as Form;
   const channel = shell.dataset.ipScript || "";
   shell.classList.add("ip-live");
+  rememberTabLinks(shell);
   setupTabs(shell, form.page);
   setupGallery(shell);
   if (!form.fields?.length) return;

@@ -90,6 +90,13 @@ Every field needs a unique `id` and a `label`. A field can also take:
 - **`hint`:** short help text below the label; Markdown works.
 - **`value`:** a default answer, used until something is saved.
 
+### Links that open a tab
+
+A link anywhere in a page can name the tab it should open on the page it leads to: end the link with
+`#ip-tab=<tab title>`, for example `[← Inbox list](:/<note id>#ip-tab=Inbox)`. The match ignores case and a
+count in brackets, so `Inbox` opens a tab titled "Inbox (4)". Without the plugin (or before 1.4.0), the link
+still opens the note.
+
 ### Limits
 
 A page can have up to 12 tabs, 40 fields per tab, 100 fields in total and 64,000 characters. If a page has an
