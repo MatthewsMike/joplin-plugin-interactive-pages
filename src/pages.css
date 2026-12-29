@@ -110,6 +110,8 @@
 .ip-thumb { grid-column: 1; grid-row: 1 / span 3; width: 44px; height: 44px; border-radius: 6px; overflow: hidden;
             background: var(--ip-line, rgba(127,127,127,.2)); }
 .ip-thumb a, .ip-thumb p { display: block; margin: 0; width: 100%; height: 100%; }
+/* Joplin puts its note-link icon inside every link to a note; in a thumbnail it pushes the picture down. */
+.ip-thumb .resource-icon { display: none !important; }
 .ip-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; margin: 0; max-width: none; }
 .ip-bar-head a { color: inherit; text-decoration: none; }
 .ip-bar-head a:hover { text-decoration: underline; }

@@ -19,7 +19,8 @@ const common = { bundle: true, platform: "browser", target: "es2020", format: "i
 await build({ ...common, entryPoints: ["src/index.ts"], outfile: "dist/index.js" });
 await build({ ...common, entryPoints: ["src/viewer.ts"], outfile: "dist/viewer.js" });
 // Joplin loads the markdown-it content script as a CommonJS module and reads module.exports.default.
-await build({ ...common, format: "cjs", platform: "node", entryPoints: ["src/renderer.ts"], outfile: "dist/renderer.js" });
+// Browser platform on purpose: the mobile app has no Node, so the bundle must not require("process"/"buffer").
+await build({ ...common, format: "cjs", entryPoints: ["src/renderer.ts"], outfile: "dist/renderer.js" });
 copyFileSync("src/pages.css", "dist/pages.css");
 copyFileSync("src/manifest.json", "dist/manifest.json");
 for (const f of readdirSync("images")) if (f.startsWith("icon")) copyFileSync("images/" + f, "dist/icons/" + f);
