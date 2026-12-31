@@ -152,3 +152,43 @@ test("saves go to the answers notebook inside the page's own top-level notebook;
   const s = (await h.send({ action: "load", page: PAGE })).state;
   assert.equal(s.heads.length, 2);
 });
+
+const ACTION_PAGE = "```interactive\nid: card\ntitle: A home\ntabs:\n  - title: Overview\n    fields:\n" +
+  "      - {id: move, type: action, label: Stage, options: ['Next: Research', Not for me]}\n" +
+  "      - {id: rating, type: rating, label: Rating}\n```\n";
+
+test("action fields: a press is saved, never shown or merged, cleared by the next save, and silent when options change", async () => {
+  const h = fake(ACTION_PAGE);
+  await h.init();
+  const r1 = await h.send({ action: "save", page: "card", values: { move: "Next: Research", rating: 3 }, parents: [] });
+  assert.ok(r1.ok, r1.error);
+  assert.equal(r1.state.values.move, null, "a press is an event: the form never holds it");
+  assert.equal(r1.state.values.rating, 3);
+  assert.match(h.answers()[0].body, /"move":"Next: Research"/);
+  const r2 = await h.send({ action: "save", page: "card", values: { move: null, rating: 4 }, parents: r1.state.heads.map((x) => x.id) });
+  assert.ok(r2.ok, r2.error);
+  assert.match(h.answers()[1].body, /"move":null/);
+  // the card moves on and its buttons change: the old press is neither "dropped" nor a conflict
+  h.source.body = ACTION_PAGE.replace("Next: Research", "Next: Visit");
+  await h.send({ action: "save", page: "card", values: { move: "Next: Visit", rating: 4 }, parents: r2.state.heads.map((x) => x.id) });
+  const s = (await h.send({ action: "load", page: "card" })).state;
+  assert.deepEqual(s.dropped, []);
+  assert.equal(s.values.move, null);
+  // two offline presses on two devices: no conflict to reconcile for the action field
+  const base = s.heads.map((x) => x.id);
+  await h.send({ action: "save", page: "card", values: { move: "Not for me", rating: 4 }, parents: base });
+  const t = h.answers().at(-1);
+  t.title = t.title.replace(/.$/, "x");
+  await h.send({ action: "save", page: "card", values: { move: "Next: Visit", rating: 4 }, parents: base }).catch(() => null);
+  const both = (await h.send({ action: "load", page: "card" })).state;
+  assert.ok(!both.conflicts.some((c) => c.field === "move"));
+});
+
+test("action fields are checked when the page is parsed", async () => {
+  for (const bad of ["options: []", "options: [a, b, c, d, e, f, g]", "options: [Go], value: Go"]) {
+    const h = fake(ACTION_PAGE.replace("options: ['Next: Research', Not for me]", bad));
+    await h.init();
+    const r = await h.send({ action: "load", page: "card" });
+    assert.ok(!r.ok, bad);
+  }
+});

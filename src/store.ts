@@ -2,7 +2,7 @@
 // A save never edits or deletes a note, so sync can never lose an answer: two devices saving offline
 // simply produce two snapshots (two "heads"), which the viewer asks you to reconcile field by field.
 import {
-  check, findFences, fitAnswers, formOf, isDict, isId, PageError, parsePage, showValue, SNAPSHOT_FORMAT,
+  check, findFences, fitAnswers, formOf, isAction, isDict, isId, PageError, parsePage, showValue, SNAPSHOT_FORMAT, validValue,
   type Answers, type Field, type Form, type Value,
 } from "./model";
 
@@ -108,6 +108,7 @@ export function merge(form: Form, tips: Snapshot[]): { values: Answers; other: A
   }
   const conflicts: Conflict[] = [];
   for (const f of form.fields) {
+    if (isAction(f)) continue;                  // presses are events: nothing to merge or reconcile
     const have = fitted.filter((x) => f.id in x.fit);
     if (!have.length) continue;
     const latest = have[have.length - 1]!;
@@ -230,6 +231,7 @@ export function journal(store: Store) {
 }
 
 function validFor(f: Field, v: unknown): boolean {
+  if (isAction(f)) return v === null || validValue(f, v);
   return fitAnswers({ page: "x", fields: [f] }, { [f.id]: v }).fit[f.id] !== undefined || v === null;
 }
 

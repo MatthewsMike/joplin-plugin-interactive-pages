@@ -10,8 +10,11 @@ export type Value = string | number | boolean | string[] | null;
 export type Answers = Record<string, Value>;
 export type Tone = "" | "good" | "warn" | "bad" | "info";
 export const FIELD_TYPES = [
-  "text", "number", "currency", "rating", "radio", "select", "checkbox", "checklist", "date",
+  "text", "number", "currency", "rating", "radio", "select", "checkbox", "checklist", "date", "action",
 ] as const;
+/** Buttons that save as soon as one is pressed. The saved value records the press (an event, not a setting):
+ *  it never shows as selected, never counts as an unsaved change or a conflict, and the next save clears it. */
+export const isAction = (f: { type: FieldType }): boolean => f.type === "action";
 export type FieldType = (typeof FIELD_TYPES)[number];
 
 export interface Field {
@@ -158,6 +161,7 @@ export function validValue(f: Field, v: unknown): v is Value {
       return typeof v === "number" && Number.isInteger(v) && v >= 1 && v <= (f.max ?? 5);
     case "radio":
     case "select":
+    case "action":
       return typeof v === "string" && f.options.includes(v);
     case "checkbox":
       return typeof v === "boolean";
@@ -177,9 +181,10 @@ function field(a: unknown, where: string): Field {
   check(typeof type === "string" && (FIELD_TYPES as readonly string[]).includes(type),
         "Field " + id + ": type must be one of " + FIELD_TYPES.join(", ") + ".");
   const options = list(a.options, "Field " + id + " options", LIMITS.options).map((o) => text(o, "Field " + id + " option", 80));
-  if (type === "radio" || type === "select" || type === "checklist")
-    check(options.length >= (type === "checklist" ? 1 : 2) && new Set(options).size === options.length,
+  if (type === "radio" || type === "select" || type === "checklist" || type === "action")
+    check(options.length >= (type === "checklist" || type === "action" ? 1 : 2) && new Set(options).size === options.length,
           "Field " + id + ": give unique options.");
+  if (type === "action") check(options.length <= 6, "Field " + id + ": an action field has at most 6 buttons.");
   const f: Field = {
     id, type: type as FieldType,
     label: text(a.label, "Field " + id + " label", 200),
@@ -193,6 +198,7 @@ function field(a: unknown, where: string): Field {
   if (f.type === "text") check(f.max === null || (Number.isInteger(f.max) && f.max >= 1 && f.max <= LIMITS.notes), "Field " + id + ": text max is 1-" + LIMITS.notes + " characters.");
   if (f.type === "rating") check(f.max === null || (Number.isInteger(f.max) && f.max >= 2 && f.max <= 10), "Field " + id + ": rating max is 2-10.");
   const v = a.value === undefined ? null : a.value;
+  check(f.type !== "action" || v === null, "Field " + id + ": an action field has no default value.");
   check(validValue(f, v), "Field " + id + ": the default value does not fit its type.");
   return { ...f, value: v as Value };
 }
@@ -277,7 +283,8 @@ export function fitAnswers(form: Form, values: unknown): { fit: Answers; other: 
     const f = byId.get(k);
     if (!f) {
       if (isPlainValue(v)) other[k] = v;
-    } else if (validValue(f, v)) fit[k] = v;
+    } else if (isAction(f)) continue;        // a past press: never carried into the form, never "dropped"
+    else if (validValue(f, v)) fit[k] = v;
     else dropped.push(k);
   }
   return { fit, other, dropped };

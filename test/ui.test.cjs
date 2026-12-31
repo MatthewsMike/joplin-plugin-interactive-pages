@@ -172,3 +172,27 @@ test("browser: a '#ip-tab=' link opens that tab on the next page, even after the
     await browser.close();
   }
 });
+
+test("browser: an action button saves at once, with any unsaved answers, and never stays pressed", async () => {
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ["--no-sandbox"] });
+  try {
+    const md = "```interactive\nid: card\ntitle: A home\ntabs:\n  - title: Overview\n    fields:\n" +
+      "      - {id: move, type: action, label: Stage, options: ['Next: Research', Not right now, Not for me]}\n" +
+      "      - {id: rating, type: rating, label: Rating}\n```\n";
+    const h = fake(md);
+    await h.init();
+    const { page, errors } = await open(browser, h, { md });
+    await page.getByText("No answers saved yet.").waitFor();
+    await page.getByRole("button", { name: "3 ★" }).click();
+    await page.getByRole("button", { name: "Next: Research" }).click();
+    await page.getByText("“Next: Research” saved.").waitFor();
+    const snap = JSON.parse(h.answers()[0].body.match(/\{"format".*\}/)[0]);
+    assert.equal(snap.values.move, "Next: Research");
+    assert.equal(snap.values.rating, 3, "the unsaved rating went along with the press");
+    assert.equal(await page.locator(".ip-save").isDisabled(), true, "nothing left unsaved");
+    assert.equal(await page.locator(".ip-action[aria-pressed=true]").count(), 0);
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+});

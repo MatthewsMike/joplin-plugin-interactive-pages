@@ -112,7 +112,13 @@ function setupGallery(shell: HTMLElement) {
 interface Control { get(): Value | typeof BAD; set(v: Value): void }
 const BAD = Symbol("bad");
 
-function control(box: HTMLElement, f: Field, onChange: () => void): Control {
+function control(box: HTMLElement, f: Field, onChange: () => void,
+                 onAction: (v: string) => void = () => undefined): Control {
+  if (f.type === "action") {
+    box.querySelectorAll<HTMLButtonElement>(".ip-actions button").forEach((b) =>
+      b.addEventListener("click", () => onAction(b.dataset.v!)));
+    return { get: () => null, set: () => undefined };          // a press is saved at once, never held as a value
+  }
   if (f.type === "radio" || f.type === "rating") {
     const buttons = Array.from(box.querySelectorAll<HTMLButtonElement>(".ip-choices button"));
     let value: Value = null;
@@ -206,7 +212,7 @@ function mount(shell: HTMLElement) {
     JSON.stringify(v === undefined || v === false && f.type === "checkbox" || (Array.isArray(v) && !v.length) ? null : v);
   const dirty = () => {
     const c = current();
-    return c === null || form.fields.some((f) => norm(f, c[f.id]) !== norm(f, saved[f.id]));
+    return c === null || form.fields.some((f) => f.type !== "action" && norm(f, c[f.id]) !== norm(f, saved[f.id]));
   };
   const paint = (message?: string) => {
     sets.forEach((s) => (s.disabled = !ready || busy));
@@ -236,7 +242,7 @@ function mount(shell: HTMLElement) {
         if (c && dirty()) void send({ action: "draft", values: c, parents: heads }).catch(() => undefined);
         else if (!dirty()) void send({ action: "discard" }).catch(() => undefined);
       }, DRAFT_DELAY);
-    }));
+    }, (v) => void saveNow({ [f.id]: v }, "\u201c" + v + "\u201d saved")));
   }
   const fill = (values: Answers) => form.fields.forEach((f) => controls.get(f.id)?.set(values[f.id] ?? null));
 
@@ -306,15 +312,19 @@ function mount(shell: HTMLElement) {
     paint(note || undefined);
   }
 
-  save.addEventListener("click", async () => {
+  // A save of the form as it stands, plus `extra` (an action button's press). Unsaved edits go along with it.
+  async function saveNow(extra: Answers = {}, done = "Saved") {
     const values = current();
-    if (!values || busy) return;
+    if (!ready || busy) return;
+    if (!values) return paint("Check the highlighted answers first.");
+    if (blocked) return paint("Choose a value for each differing answer above first.");
+    Object.assign(values, extra);
     busy = true;
     paint("Saving…");
     try {
       const r = await send({ action: "save", values, parents: heads });
       busy = false;
-      if (r.ok && r.state) apply(r.state, "Saved. A new answer note was added; sync will copy it to your other devices.");
+      if (r.ok && r.state) apply(r.state, done + ". A new answer note was added; sync will copy it to your other devices.");
       else if (!r.ok && r.stale && r.state) {
         const mine = values;
         apply(r.state);
@@ -325,7 +335,8 @@ function mount(shell: HTMLElement) {
       busy = false;
       paint("Could not reach the plugin. Your edits are still here; try again.");
     }
-  });
+  }
+  save.addEventListener("click", () => void saveNow());
 
   paint("Loading answers…");
   send({ action: "load" }).then((r) => {

@@ -141,10 +141,14 @@
 .ip-choices, .ip-checks { display: flex; flex-wrap: wrap; gap: 7px; }
 .ip-checks label, .ip-check { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding-right: 8px; }
 .ip-shell .ip-choices button[aria-pressed="true"], .ip-shell .ip-save { background: var(--ip-accent); border-color: var(--ip-accent); color: #fff; }
+.ip-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.ip-shell .ip-actions .ip-action { min-height: 38px; padding: 6px 14px; font-weight: 600; }
+.ip-shell .ip-actions .ip-action:first-child { background: var(--ip-accent); border-color: var(--ip-accent); color: #fff; }
 .ip-shell :focus-visible { outline: 3px solid #ce9248; outline-offset: 1px; }
 .ip-field.ip-invalid input { border-color: var(--ip-bad); }
 .ip-static-answer { display: none; }
 .ip-shell:not(.ip-live) .ip-controls .ip-choices, .ip-shell:not(.ip-live) .ip-controls .ip-checks,
+.ip-shell:not(.ip-live) .ip-controls .ip-actions,
 .ip-shell:not(.ip-live) .ip-controls select, .ip-shell:not(.ip-live) .ip-controls input,
 .ip-shell:not(.ip-live) .ip-controls textarea, .ip-shell:not(.ip-live) .ip-controls .ip-check { display: none; }
 .ip-shell:not(.ip-live) .ip-static-answer { display: block; font-size: 14px; color: var(--ip-faded); }

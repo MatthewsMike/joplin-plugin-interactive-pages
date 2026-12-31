@@ -85,6 +85,14 @@ Notes:
 | `checklist` | several of `options` | `options` (1+) |
 | `checkbox` | yes or no | `placeholder` (the checkbox text) |
 | `date` | `YYYY-MM-DD` | |
+| `action` | a button press, saved at once (1.5.0+) | `options` (1-6) |
+
+An **`action`** field is a row of buttons that save as soon as one is pressed, together with any unsaved
+answers, with no Save click. The press is recorded in that answer note (`"move": "Next stage"`) as an event, not
+a setting: the button never stays highlighted, it never counts as an unsaved change or a conflict between devices,
+and the next save records `null`. A script reading the answers acts on each press once (by the answer note's
+time), and can change the buttons freely: an earlier press that no longer matches them is ignored, without a
+warning. An action field takes no default `value`.
 
 Every field needs a unique `id` and a `label`. A field can also take:
 - **`hint`:** short help text below the label; Markdown works.

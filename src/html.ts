@@ -59,6 +59,9 @@ function control(f: Field): string {
         tag("button", { type: "button", "data-v": JSON.stringify(c), "aria-pressed": String(c === f.value) },
           esc(typeof c === "number" ? c + " ★" : c))).join(""));
     }
+    case "action":
+      return tag("div", { class: "ip-actions", role: "group", "aria-labelledby": id + "-l" }, f.options.map((o) =>
+        tag("button", { type: "button", class: "ip-action", "data-v": o }, esc(o))).join(""));
     case "checklist":
       return tag("div", { class: "ip-checks", role: "group", "aria-labelledby": id + "-l" }, f.options.map((o) =>
         tag("label", {}, tag("input", { type: "checkbox", "data-v": o,
@@ -84,11 +87,11 @@ function control(f: Field): string {
 function fieldHtml(f: Field, md: Markdown): string {
   return tag("div", { class: "ip-field", "data-field": f.id, "data-type": f.type },
     tag("div", { class: "ip-label", id: "ip-" + f.id + "-l" },
-      tag(f.type === "radio" || f.type === "rating" || f.type === "checklist" ? "span" : "label",
-        f.type === "radio" || f.type === "rating" || f.type === "checklist" ? {} : { for: "ip-" + f.id }, esc(f.label))) +
+      tag(["radio", "rating", "checklist", "action"].includes(f.type) ? "span" : "label",
+        ["radio", "rating", "checklist", "action"].includes(f.type) ? {} : { for: "ip-" + f.id }, esc(f.label))) +
     (f.hint ? tag("div", { class: "ip-hint" }, md(f.hint, true)) : "") +
     control(f) +
-    tag("div", { class: "ip-static-answer" }, "Answer: " + esc(showValue(f, f.value))));
+    (f.type === "action" ? "" : tag("div", { class: "ip-static-answer" }, "Answer: " + esc(showValue(f, f.value)))));
 }
 
 /** The rendered page. `raw` is the original YAML, kept for Joplin's rich text editor round trip. */
