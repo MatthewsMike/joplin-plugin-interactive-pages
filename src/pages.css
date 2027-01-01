@@ -144,6 +144,11 @@
 .ip-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .ip-shell .ip-actions .ip-action { min-height: 38px; padding: 6px 14px; font-weight: 600; }
 .ip-shell .ip-actions .ip-action:first-child { background: var(--ip-accent); border-color: var(--ip-accent); color: #fff; }
+.ip-shell .ip-actions .ip-action[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--ip-ok, #1a7f37); }
+.ip-shell .ip-actions .ip-action[aria-pressed="true"]::before { content: "\2713  "; }
+.ip-action-note { margin-top: 6px; font-size: 14px; font-weight: 600; color: var(--ip-ok, #1a7f37); }
+.ip-action-note:empty { display: none; }
+.ip-action-failed .ip-action-note { color: var(--ip-bad); }
 .ip-shell :focus-visible { outline: 3px solid #ce9248; outline-offset: 1px; }
 .ip-field.ip-invalid input { border-color: var(--ip-bad); }
 .ip-static-answer { display: none; }

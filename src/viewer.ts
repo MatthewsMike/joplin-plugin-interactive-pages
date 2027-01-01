@@ -115,9 +115,10 @@ const BAD = Symbol("bad");
 function control(box: HTMLElement, f: Field, onChange: () => void,
                  onAction: (v: string) => void = () => undefined): Control {
   if (f.type === "action") {
-    box.querySelectorAll<HTMLButtonElement>(".ip-actions button").forEach((b) =>
-      b.addEventListener("click", () => onAction(b.dataset.v!)));
-    return { get: () => null, set: () => undefined };          // a press is saved at once, never held as a value
+    const buttons = Array.from(box.querySelectorAll<HTMLButtonElement>(".ip-actions button"));
+    buttons.forEach((b) => b.addEventListener("click", () => onAction(b.dataset.v!)));
+    // a press is saved at once, never held as a value (pressAction marks the button it just saved)
+    return { get: () => null, set: () => undefined };
   }
   if (f.type === "radio" || f.type === "rating") {
     const buttons = Array.from(box.querySelectorAll<HTMLButtonElement>(".ip-choices button"));
@@ -242,7 +243,27 @@ function mount(shell: HTMLElement) {
         if (c && dirty()) void send({ action: "draft", values: c, parents: heads }).catch(() => undefined);
         else if (!dirty()) void send({ action: "discard" }).catch(() => undefined);
       }, DRAFT_DELAY);
-    }, (v) => void saveNow({ [f.id]: v }, "\u201c" + v + "\u201d saved")));
+    }, (v) => void pressAction(box, v, f.id)));
+  }
+  // A press is confirmed beside its buttons (the form's status line can be a screen away, below the form).
+  async function pressAction(box: HTMLElement, v: string, id: string) {
+    let note = box.querySelector<HTMLElement>(".ip-action-note");
+    if (!note) {
+      note = el("div", "ip-action-note");
+      note.setAttribute("role", "status");
+      box.querySelector(".ip-actions")?.after(note);
+    }
+    const pressed = Array.from(box.querySelectorAll<HTMLButtonElement>(".ip-actions button")).find((b) => b.dataset.v === v);
+    const label = pressed?.textContent || v;
+    box.classList.remove("ip-action-failed");
+    if (pressed) pressed.textContent = "Saving\u2026";
+    note.textContent = "";
+    const ok = await saveNow({ [id]: v }, "\u201c" + v + "\u201d saved");
+    if (pressed) pressed.textContent = label;
+    box.querySelectorAll(".ip-actions button").forEach((b) => b.setAttribute("aria-pressed", String(ok && b === pressed)));
+    box.classList.toggle("ip-action-failed", !ok);
+    note.textContent = ok ? "\u2713 \u201c" + v + "\u201d saved at " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + "."
+      : "Not saved: " + info.textContent;
   }
   const fill = (values: Answers) => form.fields.forEach((f) => controls.get(f.id)?.set(values[f.id] ?? null));
 
@@ -313,19 +334,22 @@ function mount(shell: HTMLElement) {
   }
 
   // A save of the form as it stands, plus `extra` (an action button's press). Unsaved edits go along with it.
-  async function saveNow(extra: Answers = {}, done = "Saved") {
+  async function saveNow(extra: Answers = {}, done = "Saved"): Promise<boolean> {
     const values = current();
-    if (!ready || busy) return;
-    if (!values) return paint("Check the highlighted answers first.");
-    if (blocked) return paint("Choose a value for each differing answer above first.");
+    if (!ready || busy) return false;
+    if (!values) { paint("Check the highlighted answers first."); return false; }
+    if (blocked) { paint("Choose a value for each differing answer above first."); return false; }
     Object.assign(values, extra);
     busy = true;
     paint("Saving…");
     try {
       const r = await send({ action: "save", values, parents: heads });
       busy = false;
-      if (r.ok && r.state) apply(r.state, done + ". A new answer note was added; sync will copy it to your other devices.");
-      else if (!r.ok && r.stale && r.state) {
+      if (r.ok && r.state) {
+        apply(r.state, done + ". A new answer note was added; sync will copy it to your other devices.");
+        return true;
+      }
+      if (!r.ok && r.stale && r.state) {
         const mine = values;
         apply(r.state);
         fill({ ...r.state.values, ...mine });
@@ -335,6 +359,7 @@ function mount(shell: HTMLElement) {
       busy = false;
       paint("Could not reach the plugin. Your edits are still here; try again.");
     }
+    return false;
   }
   save.addEventListener("click", () => void saveNow());
 

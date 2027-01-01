@@ -173,7 +173,7 @@ test("browser: a '#ip-tab=' link opens that tab on the next page, even after the
   }
 });
 
-test("browser: an action button saves at once, with any unsaved answers, and never stays pressed", async () => {
+test("browser: an action button saves at once, with any unsaved answers, and confirms beside the buttons", async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ["--no-sandbox"] });
   try {
     const md = "```interactive\nid: card\ntitle: A home\ntabs:\n  - title: Overview\n    fields:\n" +
@@ -190,7 +190,12 @@ test("browser: an action button saves at once, with any unsaved answers, and nev
     assert.equal(snap.values.move, "Next: Research");
     assert.equal(snap.values.rating, 3, "the unsaved rating went along with the press");
     assert.equal(await page.locator(".ip-save").isDisabled(), true, "nothing left unsaved");
-    assert.equal(await page.locator(".ip-action[aria-pressed=true]").count(), 0);
+    // the confirmation sits right under the buttons (the status line can be off screen) and the press stays marked
+    assert.match(await page.locator(".ip-action-note").textContent(), /^✓ “Next: Research” saved at .+\.$/);
+    assert.deepEqual(await page.locator(".ip-action[aria-pressed=true]").allTextContents(), ["Next: Research"]);
+    await page.getByRole("button", { name: "Not for me" }).click();
+    await page.locator(".ip-action-note", { hasText: "“Not for me” saved" }).waitFor();
+    assert.deepEqual(await page.locator(".ip-action[aria-pressed=true]").allTextContents(), ["Not for me"]);
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

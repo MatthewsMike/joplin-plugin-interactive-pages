@@ -1,6 +1,6 @@
 {
   "name": "joplin-plugin-interactive-pages",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "description": "Interactive, script-friendly pages for Joplin: tabs, cards, bars and forms with append-only answers",
   "license": "MIT",
   "author": "MatthewsMike",

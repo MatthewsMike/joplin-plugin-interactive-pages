@@ -88,9 +88,10 @@ Notes:
 | `action` | a button press, saved at once (1.5.0+) | `options` (1-6) |
 
 An **`action`** field is a row of buttons that save as soon as one is pressed, together with any unsaved
-answers, with no Save click. The press is recorded in that answer note (`"move": "Next stage"`) as an event, not
-a setting: the button never stays highlighted, it never counts as an unsaved change or a conflict between devices,
-and the next save records `null`. A script reading the answers acts on each press once (by the answer note's
+answers, with no Save click. The pressed button shows "Saving…", then a ✓, with "✓ “Next stage” saved at 9:41 PM."
+right under the buttons (1.5.1+), where a long form's status line would be out of sight. The press is recorded in
+that answer note (`"move": "Next stage"`) as an event, not a setting: after the page reloads no button is
+highlighted, it never counts as an unsaved change or a conflict between devices, and the next save records `null`. A script reading the answers acts on each press once (by the answer note's
 time), and can change the buttons freely: an earlier press that no longer matches them is ignored, without a
 warning. An action field takes no default `value`.
 
